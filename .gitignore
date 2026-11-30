@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+# Ne jamais versionner de configuration ngrok contenant un authtoken.
+ngrok.yml
+.env
+# Réglages locaux de l'éditeur ou de l'assistant (chemins personnels)
+.claude/settings.local.json
+.vscode/
+.idea/
+# Certificats et clés générés localement (mkcert)
+*.pem
+*.key
+*.crt

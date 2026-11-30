@@ -1,0 +1,86 @@
+# Variante B : Nexus dans le cluster Kubernetes de Docker Desktop.
+# Ports : 8081 = interface web et API, 8082 = registre docker-hosted, 8083 = registre docker-group.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nexus
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nexus-data
+  namespace: nexus
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi          # StorageClass par défaut (hostpath sous Docker Desktop)
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nexus
+  namespace: nexus
+  labels:
+    app.kubernetes.io/name: nexus
+spec:
+  serviceName: nexus
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus
+    spec:
+      terminationGracePeriodSeconds: 120     # Sonatype recommande 120 s pour un arrêt propre
+      securityContext:
+        runAsUser: 200                        # utilisateur "nexus" de l'image
+        runAsGroup: 200
+        fsGroup: 200
+        runAsNonRoot: true
+      containers:
+        - name: nexus
+          image: sonatype/nexus3:3.95.0
+          env:
+            - name: INSTALL4J_ADD_VM_PARAMS
+              value: "-Xms1024m -Xmx1024m -XX:MaxDirectMemorySize=512m -Djava.util.prefs.userRoot=/nexus-data/javaprefs"
+          ports:
+            - {name: http, containerPort: 8081}
+            - {name: docker-hosted, containerPort: 8082}
+            - {name: docker-group, containerPort: 8083}
+          startupProbe:                       # premier démarrage : 2 à 3 minutes
+            httpGet: {path: /service/rest/v1/status, port: http}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /service/rest/v1/status, port: http}
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: {path: /service/rest/v1/status, port: http}
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {memory: 3Gi}
+          volumeMounts:
+            - {name: nexus-data, mountPath: /nexus-data}
+      volumes:
+        - name: nexus-data
+          persistentVolumeClaim:
+            claimName: nexus-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus
+  namespace: nexus
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nexus
+  ports:
+    - {name: http, port: 8081, targetPort: http}
+    - {name: docker-hosted, port: 8082, targetPort: docker-hosted}
+    - {name: docker-group, port: 8083, targetPort: docker-group}

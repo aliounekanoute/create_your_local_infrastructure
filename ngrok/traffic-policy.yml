@@ -1,0 +1,10 @@
+# Traffic Policy ngrok (aucun secret ici : l'authtoken reste dans la config locale de l'agent).
+# main-gateway ne route que *.lab.local : on remplace le Host public (xxx.ngrok-free.dev)
+# par hello.lab.local avant que la requête n'atteigne le port-forward.
+# Doc : "Adding the host header override the existing value instead of appending another header."
+on_http_request:
+  - actions:
+      - type: add-headers
+        config:
+          headers:
+            host: hello.lab.local

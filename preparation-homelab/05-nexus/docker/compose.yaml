@@ -1,0 +1,19 @@
+# Variante A : Nexus en conteneur sur la machine du homelab.
+# Ports liés à 127.0.0.1 : seul l'hôte (et la Gateway, via host.docker.internal) y accède.
+services:
+  nexus:
+    image: sonatype/nexus3:3.95.0
+    container_name: nexus
+    restart: unless-stopped
+    stop_grace_period: 2m
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: "-Xms1024m -Xmx1024m -XX:MaxDirectMemorySize=512m -Djava.util.prefs.userRoot=/nexus-data/javaprefs"
+    ports:
+      - "127.0.0.1:8081:8081"   # interface web et API
+      - "127.0.0.1:8082:8082"   # registre docker-hosted
+      - "127.0.0.1:8083:8083"   # registre docker-group
+    volumes:
+      - nexus-data:/nexus-data
+
+volumes:
+  nexus-data:

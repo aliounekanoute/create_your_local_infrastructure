@@ -1,0 +1,16 @@
+.git
+.gitignore
+.claude
+preparation-homelab
+.dockerignore
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.DS_Store
+Dockerfile
+README.md
+k8s
+ngrok
+scripts
+tests

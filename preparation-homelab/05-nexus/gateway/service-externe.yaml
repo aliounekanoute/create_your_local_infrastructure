@@ -1,0 +1,35 @@
+# Variantes A (Docker) et C (serveur Linux) : Nexus tourne hors du cluster.
+# Un Service sans sélecteur + une EndpointSlice manuelle permettent à la Gateway de le joindre
+# exactement comme un Service interne. Remplacez NEXUS_IP à l'application :
+#   sed "s/NEXUS_IP/$NEXUS_IP/" gateway/service-externe.yaml | kubectl apply -f -
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nexus
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus
+  namespace: nexus
+spec:
+  type: ClusterIP
+  ports:
+    - {name: http, port: 8081, protocol: TCP}
+    - {name: docker-hosted, port: 8082, protocol: TCP}
+    - {name: docker-group, port: 8083, protocol: TCP}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: nexus-externe
+  namespace: nexus
+  labels:
+    kubernetes.io/service-name: nexus     # rattache cette EndpointSlice au Service ci-dessus
+addressType: IPv4
+ports:
+  - {name: http, port: 8081, protocol: TCP}
+  - {name: docker-hosted, port: 8082, protocol: TCP}
+  - {name: docker-group, port: 8083, protocol: TCP}
+endpoints:
+  - addresses: ["NEXUS_IP"]
